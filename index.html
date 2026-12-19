@@ -317,9 +317,26 @@ function startTV() {
     toast(k >= 0 ? '已移除這頁的書籤' : '🔖 已加入書籤：第 ' + (cur + 1) + ' 頁');
     if (!$('menu').classList.contains('hide')) openMenu();
   }
-  function restyle(fn) { fn(); localStorage.setItem('m7.look', JSON.stringify(look)); relayout(); if (!$('menu').classList.contains('hide')) openMenu(); }
-  function fontBy(d) { restyle(function () { look.fs = Math.max(28, Math.min(120, look.fs + d)); }); toast('字級 ' + look.fs); }
-  function nextTheme() { restyle(function () { look.theme = (look.theme + 1) % THEMES.length; }); toast('配色：' + THEMES[look.theme][2]); }
+  function saveLook() { localStorage.setItem('m7.look', JSON.stringify(look)); }
+  // 換配色：只換顏色，不重新排版（瞬間完成）
+  function nextTheme() {
+    look.theme = (look.theme + 1) % THEMES.length; saveLook(); applyLook();
+    toast('配色：' + THEMES[look.theme][2]);
+    if (!$('menu').classList.contains('hide')) openMenu();
+  }
+  // 調字級：要重新排版，連按時等停手 0.8 秒再排，並顯示「排版中」
+  var fsT;
+  function fontBy(d) {
+    look.fs = Math.max(28, Math.min(120, look.fs + d)); saveLook();
+    toast('字級 ' + look.fs + '（排版中…）');
+    clearTimeout(fsT);
+    fsT = setTimeout(function () {
+      if (!book) { applyLook(); return; }
+      var w = document.createElement('div'); w.id = 'wait'; w.textContent = '字級 ' + look.fs + '　排版中，請稍候…';
+      document.body.appendChild(w);
+      setTimeout(function () { relayout(); w.parentNode.removeChild(w); toast('字級 ' + look.fs); if (!$('menu').classList.contains('hide')) openMenu(); }, 60);
+    }, 800);
+  }
 
   // ── 選單（遙控器游標點畫面中間）──
   function openMenu() {
