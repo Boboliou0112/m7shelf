@@ -16,7 +16,7 @@ window.onerror = function (msg, src, line) {
 </script>
 <script src="peerjs.min.js"></script>
 <style>
-  :root { --bg:#1b1b1d; --fg:#ece6d6; --accent:#e0b356; --fs:52px; --lh:1.7; --pad:90px; --pw:1920px; --ph:1080px; }
+  :root { --bg:#1b1b1d; --fg:#ece6d6; --accent:#e0b356; --fs:60px; --lh:1.5; --pad:90px; --pw:1920px; --ph:1080px; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html, body { margin:0; height:100%; background:#141416; color:#e8e8e8; font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif; }
   button { font-family:inherit; cursor:pointer; }
@@ -42,11 +42,11 @@ window.onerror = function (msg, src, line) {
 
   /* ── 電視：閱讀 ── */
   #reader { position:fixed; top:0; left:0; right:0; bottom:0; background:var(--bg); z-index:10; display:flex; align-items:center; justify-content:center; overflow:hidden; }
-  .page { width:var(--pw); height:var(--ph); flex:none; background:var(--bg); color:var(--fg); padding:var(--pad) var(--pad) calc(var(--pad) + 40px);
+  .page { width:var(--pw); height:var(--ph); flex:none; background:var(--bg); color:var(--fg); padding:36px var(--pad) 64px;
           font-size:var(--fs); line-height:var(--lh); position:relative; overflow:hidden; }
-  .page p { margin:0 0 .6em; text-indent:2em; word-break:break-all; white-space:pre-wrap; }
-  .page .no { position:absolute; bottom:28px; left:0; right:0; text-align:center; font-size:26px; opacity:.45; }
-  .page .ribbon { position:absolute; top:0; right:70px; width:44px; height:90px; background:var(--accent); opacity:.85;
+  .page p { margin:0 0 .3em; text-indent:2em; word-break:break-all; white-space:pre-wrap; }
+  .page .no { position:absolute; bottom:16px; left:0; right:0; text-align:center; font-size:24px; opacity:.5; }
+  .page .ribbon { position:absolute; top:0; right:30px; width:34px; height:70px; background:#b5473a; opacity:.85;
                   -webkit-clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%); clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%); }
   #bar { position:fixed; left:0; right:0; bottom:0; height:4px; background:rgba(255,255,255,.08); z-index:12; }
   #bar div { height:100%; width:0; background:var(--accent); opacity:.7; }
@@ -149,7 +149,7 @@ var $ = function (id) { return document.getElementById(id); };
 function nn(a, b) { return (a === undefined || a === null) ? b : a; }
 function show(el, on) { (typeof el === 'string' ? $(el) : el).classList.toggle('hide', !on); }
 var PREFIX = 'm7shelf-v1-';
-var THEMES = [['#1b1b1d', '#ece6d6', '深灰 / 米白'], ['#000000', '#d8d8d8', '純黑 / 淺灰'], ['#0f1a24', '#d7e3ea', '深藍 / 淡藍白'], ['#1d1a14', '#f0c987', '深褐 / 暖黃']];
+var THEMES = [['#d8c49c', '#2e2114', '書頁黃褐'], ['#3a2c1e', '#e6d2ac', '深咖啡'], ['#1b1b1d', '#ece6d6', '深灰 / 米白'], ['#000000', '#d8d8d8', '純黑 / 淺灰'], ['#0f1a24', '#d7e3ea', '深藍 / 淡藍白'], ['#1d1a14', '#f0c987', '深褐 / 暖黃']];
 var role = localStorage.getItem('m7.role');
 if (location.hash === '#tv') role = 'tv';
 if (location.hash === '#phone') role = 'phone';
@@ -171,7 +171,8 @@ function startTV() {
   var conns = [], peer = null;
   var code = localStorage.getItem('m7.code');
   if (!code) { code = String(100000 + Math.floor(Math.random() * 900000)); localStorage.setItem('m7.code', code); }
-  var look = JSON.parse(localStorage.getItem('m7.look') || '{"fs":52,"theme":0}');
+  var look = JSON.parse(localStorage.getItem('m7.look') || '{"fs":60,"theme":0,"v":2}');
+  if (look.v !== 2) { look = { fs: 60, theme: 0, v: 2 }; localStorage.setItem('m7.look', JSON.stringify(look)); }  // 新版預設：字大一點、書頁黃褐底
   show('tvhome', true); show('tvstatus', true);
   $('tvcode').textContent = code;
   $('tvurl').textContent = location.href.replace(/#.*$/, '');
