@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1b1b1d">
+<title>M7 書櫃</title>
+<script>/* 舊瀏覽器（M7）出錯時把錯誤顯示在畫面上 */
+window.onerror = function (msg, src, line) {
+  var d = document.createElement('div');
+  d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:999;background:#a00;color:#fff;font-size:20px;padding:10px';
+  d.textContent = '程式錯誤：' + msg + '（' + (src || '').split('/').pop() + ' 第 ' + line + ' 行）';
+  (document.body || document.documentElement).appendChild(d);
+};
+</script>
+<script src="peerjs.min.js"></script>
+<style>
+  :root { --bg:#1b1b1d; --fg:#ece6d6; --accent:#e0b356; --fs:52px; --lh:1.7; --pad:90px; --pw:1920px; --ph:1080px; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; height:100%; background:#141416; color:#e8e8e8; font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif; }
+  button { font-family:inherit; cursor:pointer; }
+  .hide { display:none !important; }
+  .screen { min-height:100%; padding:5vh 6vw; }
+  h1 { color:var(--accent); margin:0 0 4vh; font-weight:bold; }
+  .big { display:block; width:100%; background:#2a2a2e; border:2px solid #444; border-radius:18px; color:#eee; text-align:left; padding:24px 30px; margin-bottom:18px; }
+  .big:hover, .big:focus { border-color:var(--accent); outline:none; background:#333; }
+  .big small { display:block; color:#999; margin-top:6px; }
+  .muted { color:#999; }
+
+  /* ── 角色選擇 ── */
+  #role h1 { font-size:44px; }
+  #role .big { font-size:34px; }
+
+  /* ── 電視：書櫃 ── */
+  #tvhome h1 { font-size:56px; }
+  #tvhome .code { font-size:30px; line-height:1.7; background:#222226; border:2px solid #3a3a3e; border-radius:18px; padding:24px 34px; margin-bottom:4vh; }
+  #tvhome .code b { color:var(--accent); font-size:64px; letter-spacing:10px; vertical-align:middle; margin:0 10px; }
+  #tvhome .big { font-size:40px; }
+  #tvstatus { position:fixed; top:12px; right:16px; z-index:50; font-size:20px; background:rgba(0,0,0,.6); border-radius:12px; padding:6px 14px; color:#aaa; }
+  #tvstatus.ok { color:#8fd18f; }
+
+  /* ── 電視：閱讀 ── */
+  #reader { position:fixed; top:0; left:0; right:0; bottom:0; background:var(--bg); z-index:10; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  .page { width:var(--pw); height:var(--ph); flex:none; background:var(--bg); color:var(--fg); padding:var(--pad) var(--pad) calc(var(--pad) + 40px);
+          font-size:var(--fs); line-height:var(--lh); position:relative; overflow:hidden; }
+  .page p { margin:0 0 .6em; text-indent:2em; word-break:break-all; white-space:pre-wrap; }
+  .page .no { position:absolute; bottom:28px; left:0; right:0; text-align:center; font-size:26px; opacity:.45; }
+  .page .ribbon { position:absolute; top:0; right:70px; width:44px; height:90px; background:var(--accent); opacity:.85;
+                  -webkit-clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%); clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%); }
+  #bar { position:fixed; left:0; right:0; bottom:0; height:4px; background:rgba(255,255,255,.08); z-index:12; }
+  #bar div { height:100%; width:0; background:var(--accent); opacity:.7; }
+  #menu { position:fixed; top:0; left:0; right:0; bottom:0; z-index:20; background:rgba(0,0,0,.65); display:flex; align-items:center; justify-content:center; }
+  #menu .box { background:#242428; border:1px solid #555; border-radius:18px; padding:28px; width:92vw; max-width:760px; max-height:90vh; overflow:auto; font-size:26px; }
+  #menu .row { display:flex; flex-wrap:wrap; margin:0 -7px 14px; align-items:center; }
+  #menu .row > * { margin:0 7px 8px; }
+  #menu button { flex:1; min-width:150px; font-size:26px; padding:16px 20px; border-radius:12px; background:#3a3a3e; color:#fff; border:1px solid #555; }
+  #menu button:focus { outline:4px solid var(--accent); }
+  #menu .mm { display:block; width:100%; text-align:left; margin:0 0 10px; font-size:24px; }
+  #menu .mm b { color:var(--accent); font-weight:normal; margin-right:10px; }
+  #toast { position:fixed; left:50%; top:40px; -webkit-transform:translateX(-50%); transform:translateX(-50%); z-index:60; background:rgba(0,0,0,.85); color:#fff;
+           font-size:30px; padding:14px 28px; border-radius:14px; border:2px solid var(--accent); opacity:0; transition:opacity .3s; pointer-events:none; }
+  #wait { position:fixed; top:0; left:0; right:0; bottom:0; z-index:70; background:#1b1b1d; color:#ece6d6; display:flex; align-items:center; justify-content:center; text-align:center; font-size:40px; line-height:1.8; }
+
+  /* ── 手機 ── */
+  .phone { padding:16px 16px 40px; font-size:17px; max-width:560px; margin:0 auto; }
+  .phone h1 { font-size:24px; margin:4px 0 14px; }
+  .phone input[type=tel] { width:100%; font-size:40px; letter-spacing:12px; text-align:center; padding:12px; border-radius:14px; border:2px solid #444; background:#222; color:#fff; }
+  .pbtn { width:100%; font-size:20px; padding:16px; border-radius:14px; border:0; background:var(--accent); color:#222; font-weight:bold; margin-top:12px; }
+  .pbtn.gray { background:#333; color:#eee; font-weight:normal; border:1px solid #555; }
+  #pstat { background:#222226; border-radius:14px; padding:12px 14px; margin-bottom:12px; }
+  #pstat .t { color:var(--accent); font-size:18px; }
+  #pstat .s { color:#ccc; font-size:15px; margin-top:6px; line-height:1.6; max-height:4.8em; overflow:hidden; }
+  #pbarw { height:6px; background:#333; border-radius:3px; margin-top:10px; overflow:hidden; }
+  #pbarw div { height:100%; width:0; background:var(--accent); }
+  #pad { height:44vh; min-height:240px; border-radius:20px; background:#202024; border:2px dashed #3a3a3e; display:flex; position:relative; overflow:hidden; touch-action:none; user-select:none; -webkit-user-select:none; }
+  #pad div { flex:1; display:flex; align-items:center; justify-content:center; font-size:22px; color:#777; }
+  #pad div:first-child { border-right:1px solid #333; }
+  #pad.flash-l div:first-child, #pad.flash-r div:last-child { background:#2c2a22; color:var(--accent); }
+  .prow { display:flex; margin:12px -5px 0; }
+  .prow button { flex:1; margin:0 5px; font-size:17px; padding:14px 6px; border-radius:12px; border:1px solid #555; background:#2c2c30; color:#eee; }
+  .prow button.mark { background:#3a3220; border-color:var(--accent); color:var(--accent); font-size:20px; }
+  .prow button.mark.on { background:var(--accent); color:#222; }
+  .sec { color:var(--accent); margin:22px 0 8px; font-size:17px; }
+  .item { display:flex; align-items:center; background:#26262a; border:1px solid #3a3a3e; border-radius:12px; margin-bottom:8px; }
+  .item span { flex:1; padding:13px 14px; }
+  .item span small { color:#999; margin-left:6px; }
+  .item.cur { border-color:var(--accent); }
+  .item button { background:none; border:0; color:#888; font-size:18px; padding:13px 16px; }
+  #ptoast { position:fixed; left:16px; right:16px; bottom:20px; background:rgba(0,0,0,.9); border:1px solid var(--accent); color:#fff; padding:14px; border-radius:12px; text-align:center; opacity:0; transition:opacity .3s; pointer-events:none; z-index:50; }
+</style>
+</head>
+<body>
+
+<!-- ── 角色選擇 ── -->
+<div id="role" class="screen hide">
+  <h1>📚 M7 書櫃</h1>
+  <button class="big" id="pick-tv">📺 這台是電視（M7）<small>書存在這裡，在這裡看書</small></button>
+  <button class="big" id="pick-phone">📱 這台是手機<small>傳書到電視、當翻頁器</small></button>
+</div>
+
+<!-- ── 電視：書櫃首頁 ── -->
+<div id="tvhome" class="screen hide">
+  <h1>📚 M7 書櫃</h1>
+  <div class="code">手機用 Safari 打開這個網址，輸入配對碼：<b id="tvcode">------</b><br><span class="muted" id="tvurl"></span></div>
+  <div id="tvbooks"></div>
+</div>
+<div id="tvstatus" class="hide">連線中…</div>
+
+<!-- ── 電視：閱讀 ── -->
+<div id="reader" class="hide"></div>
+<div id="bar" class="hide"><div></div></div>
+<div id="menu" class="hide"><div class="box">
+  <div class="row"><button id="m-mark">🔖 加入書籤</button><button id="m-close">✕ 關閉選單</button></div>
+  <div class="row"><span id="m-pos"></span></div>
+  <div class="row"><button id="m-prev10">⏪ 前 10 頁</button><button id="m-next10">後 10 頁 ⏩</button></div>
+  <div class="row"><button id="m-small">A－ 字小</button><button id="m-big">A＋ 字大</button><button id="m-theme">🎨 換配色</button></div>
+  <div class="row" style="color:var(--accent)">書籤</div>
+  <div id="m-marks"></div>
+  <div class="row"><button id="m-home">📚 回書櫃</button></div>
+</div></div>
+<div id="toast"></div>
+
+<!-- ── 手機 ── -->
+<div id="pconnect" class="phone hide">
+  <h1>📱 連到 M7 書櫃</h1>
+  <p class="muted">在電視上打開同一個網址，輸入電視畫面上的 6 位數配對碼：</p>
+  <input type="tel" id="pcode" maxlength="6" placeholder="000000" inputmode="numeric">
+  <button class="pbtn" id="pgo">連線</button>
+  <p class="muted" id="pmsg"></p>
+  <button class="pbtn gray" id="prole">切換成「電視」模式</button>
+</div>
+<div id="premote" class="phone hide">
+  <div id="pstat"><div class="t" id="pt">尚未開書</div><div class="s" id="ps"></div><div id="pbarw"><div></div></div></div>
+  <div id="pad"><div>◀ 上一頁</div><div>下一頁 ▶</div></div>
+  <div class="prow"><button id="p-prev">◀ 上一頁</button><button id="p-mark" class="mark">🔖</button><button id="p-next">下一頁 ▶</button></div>
+  <div class="prow"><button id="p-small">A－</button><button id="p-big">A＋</button><button id="p-theme">🎨 配色</button><button id="p-home">📚 書櫃</button></div>
+  <div class="sec">書籤</div><div id="pmarks" class="muted">（沒有書籤）</div>
+  <div class="sec">電視上的書</div><div id="pbooks" class="muted">（書櫃是空的）</div>
+  <label class="pbtn" style="display:block;text-align:center">＋ 傳一本 txt 到 M7<input type="file" id="pfile" accept=".txt,text/plain" class="hide"></label>
+  <p class="muted" style="font-size:14px">簡體會自動轉成繁體（台灣用詞）。書會直接從手機傳到電視，不經過雲端儲存。</p>
+  <button class="pbtn gray" id="pdisc">中斷連線／換一台電視</button>
+</div>
+<div id="ptoast"></div>
+
+<script>
+// 注意：只用舊瀏覽器（M7 內建，約 Chrome 69～76）支援的語法：不要用 ?. ?? 等
+var $ = function (id) { return document.getElementById(id); };
+function nn(a, b) { return (a === undefined || a === null) ? b : a; }
+function show(el, on) { (typeof el === 'string' ? $(el) : el).classList.toggle('hide', !on); }
+var PREFIX = 'm7shelf-v1-';
+var THEMES = [['#1b1b1d', '#ece6d6', '深灰 / 米白'], ['#000000', '#d8d8d8', '純黑 / 淺灰'], ['#0f1a24', '#d7e3ea', '深藍 / 淡藍白'], ['#1d1a14', '#f0c987', '深褐 / 暖黃']];
+var role = localStorage.getItem('m7.role');
+if (location.hash === '#tv') role = 'tv';
+if (location.hash === '#phone') role = 'phone';
+
+$('pick-tv').onclick = function () { localStorage.setItem('m7.role', 'tv'); location.hash = ''; location.reload(); };
+$('pick-phone').onclick = function () { localStorage.setItem('m7.role', 'phone'); location.hash = ''; location.reload(); };
+$('prole').onclick = function () { localStorage.setItem('m7.role', 'tv'); location.reload(); };
+
+if (typeof Peer === 'undefined' || !window.RTCPeerConnection) {
+  document.body.innerHTML = '<div class="screen"><h1>⚠️ 這個瀏覽器不支援直接連線</h1><p style="font-size:28px">缺少：' +
+    (typeof Peer === 'undefined' ? 'PeerJS 函式庫（可能沒網路）' : 'WebRTC') + '</p></div>';
+} else if (role === 'tv') startTV();
+else if (role === 'phone') startPhone();
+else show('role', true);
+
+/* ════════════════════════ 電視端 ════════════════════════ */
+function startTV() {
+  var db, books = [], book = null, pages = [], pageOff = [], cur = 0, W = 1920, H = 1080, land = true;
+  var conns = [], peer = null;
+  var code = localStorage.getItem('m7.code');
+  if (!code) { code = String(100000 + Math.floor(Math.random() * 900000)); localStorage.setItem('m7.code', code); }
+  var look = JSON.parse(localStorage.getItem('m7.look') || '{"fs":52,"theme":0}');
+  show('tvhome', true); show('tvstatus', true);
+  $('tvcode').textContent = code;
+  $('tvurl').textContent = location.href.replace(/#.*$/, '');
+
+  // ── IndexedDB：書存在電視瀏覽器裡 ──
+  function openDB() {
+    return new Promise(function (ok, fail) {
+      var r = indexedDB.open('m7shelf', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('books', { keyPath: 'id' }); };
+      r.onsuccess = function () { ok(r.result); };
+      r.onerror = function () { fail(r.error); };
+    });
+  }
+  function tx(mode, fn) {
+    return new Promise(function (ok, fail) {
+      var t = db.transaction('books', mode), st = t.objectStore('books'), res = fn(st);
+      t.oncomplete = function () { ok(res && res.result); };
+      t.onerror = function () { fail(t.error); };
+    });
+  }
+  function loadList() {
+    return tx('readonly', function (st) { return st.getAll(); }).then(function (all) {
+      books = (all || []).map(function (b) { return { id: b.id, name: b.name, size: b.text.length, added: b.added }; })
+        .sort(function (a, b) { return b.added - a.added; });
+      renderShelf(); sendState();
+    });
+  }
+  function renderShelf() {
+    var box = $('tvbooks'); box.innerHTML = '';
+    if (!books.length) { box.innerHTML = '<p class="muted" style="font-size:30px">書櫃是空的。用手機連線後，按「＋ 傳一本 txt 到 M7」。</p>'; return; }
+    books.forEach(function (b) {
+      var st = loadState(b.id), btn = document.createElement('button');
+      btn.className = 'big';
+      btn.innerHTML = '📖 <span></span><small></small>';
+      btn.children[0].textContent = b.name;
+      btn.children[1].textContent = st.pct !== undefined ? '讀到 ' + st.pct + '%' : '還沒開始讀';
+      btn.onclick = function () { openBook(b.id); };
+      box.appendChild(btn);
+    });
+  }
+
+  // ── 進度與書籤（以第幾個字記位置）──
+  function loadState(id) { try { return JSON.parse(localStorage.getItem(PREFIX + id)) || {}; } catch (e) { return {}; } }
+  function saveState(id, s) { try { localStorage.setItem(PREFIX + id, JSON.stringify(s)); } catch (e) {} }
+  function pageForOff(off) { var i = 0; while (i + 1 < pageOff.length && pageOff[i + 1] <= off) i++; return i; }
+  function pct() { var tot = book ? book.text.length : 0; return tot ? Math.round(nn(pageOff[cur], 0) / tot * 100) : 0; }
+  function markIndex(i) {
+    var s = loadState(book.id), end = nn(pageOff[i + 1], Infinity), m = s.marks || [];
+    for (var k = 0; k < m.length; k++) if (m[k].off >= pageOff[i] && m[k].off < end) return k;
+    return -1;
+  }
+  function snippet(i) { var d = document.createElement('div'); d.innerHTML = pages[i] || ''; return Array.prototype.map.call(d.querySelectorAll('p'), function (p) { return p.textContent; }).join('　').trim().slice(0, 60); }
+
+  // ── 排版 ──
+  function applyLook() {
+    var r = document.documentElement.style, th = THEMES[look.theme % THEMES.length];
+    land = innerWidth > innerHeight; W = land ? 1920 : 1080; H = land ? 1080 : 1920;
+    r.setProperty('--fs', look.fs + 'px'); r.setProperty('--bg', th[0]); r.setProperty('--fg', th[1]);
+    r.setProperty('--pw', W + 'px'); r.setProperty('--ph', H + 'px');
+  }
+  function newPage() { var p = document.createElement('div'); p.className = 'page'; return p; }
+  function paginate() {
+    applyLook();
+    var keep = book && pageOff.length ? pageOff[cur] : null;
+    var paras = book.text.replace(/\r\n?/g, '\n').split('\n').map(function (s) { return s.trim(); }).filter(function (s) { return s; });
+    var meas = document.createElement('div');
+    meas.style.cssText = 'position:absolute;left:-99999px;top:0';
+    document.body.appendChild(meas);
+    pages = [];
+    var pg = newPage(); meas.appendChild(pg);
+    function fits() { return pg.scrollHeight <= pg.clientHeight; }
+    paras.forEach(function (para) {
+      var p = document.createElement('p'); p.textContent = para; pg.appendChild(p);
+      if (fits()) return;
+      var rest = para;
+      while (true) {
+        p.textContent = rest;
+        if (fits()) break;
+        var lo = 0, hi = rest.length;
+        while (lo < hi) { var mid = (lo + hi + 1) >> 1; p.textContent = rest.slice(0, mid); if (fits()) lo = mid; else hi = mid - 1; }
+        if (lo === 0) pg.removeChild(p); else { p.textContent = rest.slice(0, lo); rest = rest.slice(lo); }
+        pages.push(pg.innerHTML); pg.innerHTML = '';
+        p = document.createElement('p'); if (lo > 0) p.style.textIndent = '0';
+        p.textContent = rest; pg.appendChild(p);
+      }
+    });
+    if (pg.children.length) pages.push(pg.innerHTML);
+    meas.parentNode.removeChild(meas);
+    pageOff = []; var acc = 0, d = document.createElement('div');
+    pages.forEach(function (h) { pageOff.push(acc); d.innerHTML = h; acc += d.textContent.length; });
+    if (!pages.length) { pages = ['']; pageOff = [0]; }
+    cur = keep !== null ? pageForOff(keep) : pageForOff(nn(loadState(book.id).off, 0));
+  }
+  function render() {
+    cur = Math.max(0, Math.min(pages.length - 1, cur));
+    var r = $('reader'), pg = newPage();
+    pg.innerHTML = pages[cur];
+    var no = document.createElement('div'); no.className = 'no'; no.textContent = (cur + 1) + ' / ' + pages.length; pg.appendChild(no);
+    if (markIndex(cur) >= 0) { var rb = document.createElement('div'); rb.className = 'ribbon'; pg.appendChild(rb); }
+    var sc = Math.min(innerWidth / W, innerHeight / H);
+    pg.style.transform = 'scale(' + sc + ')'; pg.style.webkitTransform = 'scale(' + sc + ')';
+    r.innerHTML = ''; r.appendChild(pg);
+    $('bar').firstChild.style.width = ((cur + 1) / pages.length * 100) + '%';
+    var s = loadState(book.id); s.off = pageOff[cur]; s.pct = pct(); s.time = Date.now(); saveState(book.id, s);
+    sendState();
+  }
+  function go(i) { if (!book) return; cur = i; render(); if (!$('menu').classList.contains('hide')) openMenu(); }
+  function relayout() { if (!book) return; paginate(); render(); }
+
+  function openBook(id) {
+    tx('readonly', function (st) { return st.get(id); }).then(function (b) {
+      if (!b) return;
+      var w = document.createElement('div'); w.id = 'wait';
+      w.innerHTML = '📖 <span></span><br>排版中，請稍候…<br><small style="font-size:26px;opacity:.6">長篇小說在電視上可能需要 10～60 秒</small>';
+      w.children[0].textContent = b.name;
+      document.body.appendChild(w);
+      setTimeout(function () {
+        book = b; pageOff = []; paginate();
+        show('tvhome', false); show('reader', true); show('bar', true);
+        render(); w.parentNode.removeChild(w);
+        try { var p = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+      }, 80);
+    });
+  }
+  function goHome() {
+    book = null; pages = []; closeMenu();
+    show('reader', false); show('bar', false); show('tvhome', true);
+    renderShelf(); sendState();
+  }
+  function toggleMark() {
+    if (!book) return;
+    var s = loadState(book.id); s.marks = s.marks || [];
+    var k = markIndex(cur);
+    if (k >= 0) s.marks.splice(k, 1);
+    else { s.marks.push({ off: pageOff[cur], text: snippet(cur).slice(0, 16) }); s.marks.sort(function (a, b) { return a.off - b.off; }); }
+    saveState(book.id, s); render();
+    toast(k >= 0 ? '已移除這頁的書籤' : '🔖 已加入書籤：第 ' + (cur + 1) + ' 頁');
+    if (!$('menu').classList.contains('hide')) openMenu();
+  }
+  function restyle(fn) { fn(); localStorage.setItem('m7.look', JSON.stringify(look)); relayout(); if (!$('menu').classList.contains('hide')) openMenu(); }
+  function fontBy(d) { restyle(function () { look.fs = Math.max(28, Math.min(120, look.fs + d)); }); toast('字級 ' + look.fs); }
+  function nextTheme() { restyle(function () { look.theme = (look.theme + 1) % THEMES.length; }); toast('配色：' + THEMES[look.theme][2]); }
+
+  // ── 選單（遙控器游標點畫面中間）──
+  function openMenu() {
+    if (!book) return;
+    $('m-mark').textContent = markIndex(cur) >= 0 ? '🔖 移除書籤' : '🔖 加入書籤';
+    $('m-pos').textContent = book.name + '　第 ' + (cur + 1) + ' / ' + pages.length + ' 頁（' + pct() + '%）';
+    var box = $('m-marks'); box.innerHTML = '';
+    var marks = loadState(book.id).marks || [];
+    if (!marks.length) box.textContent = '（還沒有書籤）';
+    marks.forEach(function (m) {
+      var i = pageForOff(m.off), b = document.createElement('button');
+      b.className = 'mm'; b.innerHTML = '<b>第 ' + (i + 1) + ' 頁</b><span></span>'; b.lastChild.textContent = m.text + '…';
+      b.onclick = function () { closeMenu(); go(i); };
+      box.appendChild(b);
+    });
+    show('menu', true); $('m-close').focus();
+  }
+  function closeMenu() { show('menu', false); }
+  $('menu').onclick = function (e) { if (e.target.id === 'menu') closeMenu(); };
+  $('m-close').onclick = closeMenu;
+  $('m-mark').onclick = toggleMark;
+  $('m-prev10').onclick = function () { go(cur - 10); };
+  $('m-next10').onclick = function () { go(cur + 10); };
+  $('m-small').onclick = function () { fontBy(-6); };
+  $('m-big').onclick = function () { fontBy(6); };
+  $('m-theme').onclick = nextTheme;
+  $('m-home').onclick = goHome;
+  $('reader').onclick = function (e) { var x = e.clientX / innerWidth; if (x < .35) go(cur - 1); else if (x > .65) go(cur + 1); else openMenu(); };
+
+  // ── 遙控器按鍵 ──
+  var NEXT = ['ArrowRight', 'ArrowDown', 'PageDown', 'ChannelDown', 'MediaTrackNext', 'MediaFastForward', ' '], NEXTC = [34, 39, 40, 428, 10233, 417, 32];
+  var PREV = ['ArrowLeft', 'ArrowUp', 'PageUp', 'ChannelUp', 'MediaTrackPrevious', 'MediaRewind'], PREVC = [33, 37, 38, 427, 10232, 412];
+  var MARK = ['MediaPlayPause', 'MediaPlay', 'MediaPause', 'b', 'B'], MARKC = [10252, 415, 19, 179];
+  var lastBack = 0;
+  addEventListener('keydown', function (e) {
+    var k = e.key, c = e.keyCode, back = c === 10009 || k === 'XF86Back' || k === 'GoBack' || k === 'Escape';
+    if (back) lastBack = Date.now();
+    if (!book) return;
+    if (!$('menu').classList.contains('hide')) { if (back) { e.preventDefault(); closeMenu(); } return; }
+    if (k === 'Enter' || c === 13) return;
+    if (back) { e.preventDefault(); openMenu(); }
+    else if (NEXT.indexOf(k) >= 0 || NEXTC.indexOf(c) >= 0) { e.preventDefault(); go(cur + 1); }
+    else if (PREV.indexOf(k) >= 0 || PREVC.indexOf(c) >= 0) { e.preventDefault(); go(cur - 1); }
+    else if (MARK.indexOf(k) >= 0 || MARKC.indexOf(c) >= 0) { e.preventDefault(); toggleMark(); }
+    else if (['Shift', 'Control', 'Alt', 'Home', 'End'].indexOf(k) < 0) toast('按鍵：' + k + '（' + c + '）');
+  }, true);
+  var wheelT = 0;
+  $('reader').addEventListener('wheel', function (e) {
+    e.preventDefault(); if (Date.now() - wheelT < 350) return; wheelT = Date.now(); go(cur + (e.deltaY > 0 ? 1 : -1));
+  }, { passive: false });
+  if (history.pushState) {
+    history.pushState({ r: 1 }, '');
+    addEventListener('popstate', function () {
+      if (Date.now() - lastBack > 600 && book) { if ($('menu').classList.contains('hide')) openMenu(); else closeMenu(); }
+      history.pushState({ r: 1 }, '');
+    });
+  }
+  var rt;
+  addEventListener('resize', function () {
+    clearTimeout(rt);
+    rt = setTimeout(function () { if (book && (innerWidth > innerHeight) !== land) relayout(); else if (book) render(); }, 300);
+  });
+
+  // ── 連線：電視的 ID 由配對碼產生，手機連到這個 ID ──
+  function setStatus(txt, ok) { $('tvstatus').textContent = txt; $('tvstatus').classList.toggle('ok', !!ok); }
+  function sendState() {
+    if (!conns.length) return;
+    var st = book ? loadState(book.id) : {};
+    var msg = { t: 'state', look: look,
+      books: books.map(function (b) { var s = loadState(b.id); return { id: b.id, name: b.name, pct: s.pct }; }),
+      book: book ? { id: book.id, name: book.name, page: cur + 1, pages: pages.length, pct: pct(), snippet: snippet(cur), marked: markIndex(cur) >= 0,
+        marks: (st.marks || []).map(function (m) { return { page: pageForOff(m.off) + 1, text: m.text }; }) } : null };
+    conns.forEach(function (c) { try { c.send(msg); } catch (e) {} });
+  }
+  function onMsg(m) {
+    if (!m || !m.t) return;
+    if (m.t === 'next') go(cur + 1);
+    else if (m.t === 'prev') go(cur - 1);
+    else if (m.t === 'goto') go(m.page - 1);
+    else if (m.t === 'mark') toggleMark();
+    else if (m.t === 'font') fontBy(m.d);
+    else if (m.t === 'theme') nextTheme();
+    else if (m.t === 'home') goHome();
+    else if (m.t === 'open') openBook(m.id);
+    else if (m.t === 'hello') sendState();
+    else if (m.t === 'del') {
+      if (book && book.id === m.id) goHome();
+      tx('readwrite', function (st) { st.delete(m.id); }).then(function () { localStorage.removeItem(PREFIX + m.id); loadList(); toast('已刪除一本書'); });
+    } else if (m.t === 'book') {
+      var b = { id: 'b' + Date.now(), name: String(m.name).slice(0, 80), text: String(m.text), added: Date.now() };
+      tx('readwrite', function (st) { st.put(b); }).then(function () { toast('📖 收到新書：' + b.name); return loadList(); })
+        .then(function () { if (m.open) openBook(b.id); })
+        .catch(function (e) { toast('存書失敗：' + e); });
+    }
+  }
+  var retry = 0;
+  function connectPeer() {
+    setStatus('連線中…');
+    peer = new Peer('m7shelf-' + code, { debug: 0 });
+    peer.on('open', function () { retry = 0; setStatus('● 等待手機（配對碼 ' + code + '）', true); });
+    peer.on('connection', function (c) {
+      c.on('open', function () { conns.push(c); setStatus('📱 手機已連線', true); toast('📱 手機已連線'); sendState(); });
+      c.on('data', onMsg);
+      c.on('close', function () { conns = conns.filter(function (x) { return x !== c; }); setStatus(conns.length ? '📱 手機已連線' : '● 等待手機（配對碼 ' + code + '）', true); });
+    });
+    peer.on('disconnected', function () { setStatus('重新連線中…'); setTimeout(function () { try { peer.reconnect(); } catch (e) {} }, 2000); });
+    peer.on('error', function (e) {
+      if (e.type === 'unavailable-id') { setStatus('配對碼暫時被占用，稍後重試…'); peer.destroy(); setTimeout(connectPeer, Math.min(15000, 3000 + retry++ * 2000)); }
+      else if (e.type === 'network' || e.type === 'server-error' || e.type === 'socket-error') { setStatus('連不上配對伺服器（可離線看書）'); peer.destroy(); setTimeout(connectPeer, 10000); }
+      else setStatus('連線錯誤：' + e.type);
+    });
+  }
+
+  openDB().then(function (d) { db = d; return loadList(); }).then(function () {
+    var last = localStorage.getItem('m7.lastbook');
+    connectPeer();
+    if (last && books.some(function (b) { return b.id === last; })) openBook(last);
+  });
+  var _open = openBook;
+  openBook = function (id) { localStorage.setItem('m7.lastbook', id); _open(id); };
+  var _home = goHome;
+  goHome = function () { localStorage.removeItem('m7.lastbook'); _home(); };
+}
+
+function toast(msg) {
+  var t = $('toast'); t.textContent = msg; t.style.opacity = 1;
+  clearTimeout(t._h); t._h = setTimeout(function () { t.style.opacity = 0; }, 1800);
+}
+
+/* ════════════════════════ 手機端 ════════════════════════ */
+function startPhone() {
+  var peer = null, conn = null, state = null;
+  show('pconnect', true);
+  var saved = localStorage.getItem('m7.paircode');
+  if (saved) { $('pcode').value = saved; connect(saved); }
+  $('pgo').onclick = function () { var c = $('pcode').value.replace(/\D/g, ''); if (c.length !== 6) return msg('請輸入 6 位數配對碼'); connect(c); };
+  function msg(t) { $('pmsg').textContent = t; }
+  function ptoast(t) { var e = $('ptoast'); e.textContent = t; e.style.opacity = 1; clearTimeout(e._h); e._h = setTimeout(function () { e.style.opacity = 0; }, 2000); }
+  function send(m) { if (conn && conn.open) conn.send(m); else ptoast('還沒連上電視'); }
+
+  function connect(code) {
+    msg('連線中…');
+    if (peer) try { peer.destroy(); } catch (e) {}
+    peer = new Peer({ debug: 0 });
+    peer.on('open', function () {
+      conn = peer.connect('m7shelf-' + code, { reliable: true });
+      var timer = setTimeout(function () { if (!conn.open) msg('連不上：請確認電視已打開書櫃頁、配對碼正確'); }, 12000);
+      conn.on('open', function () {
+        clearTimeout(timer);
+        localStorage.setItem('m7.paircode', code);
+        show('pconnect', false); show('premote', true);
+        conn.send({ t: 'hello' });
+      });
+      conn.on('data', function (m) { if (m && m.t === 'state') { state = m; renderRemote(); } });
+      conn.on('close', function () { ptoast('與電視的連線中斷，自動重新連線中…'); setTimeout(function () { connect(code); }, 3000); });
+    });
+    peer.on('error', function (e) {
+      if (e.type === 'peer-unavailable') {
+        if (!$('premote').classList.contains('hide')) { ptoast('等待電視上線…'); setTimeout(function () { connect(code); }, 4000); return; }
+        msg('找不到這台電視：請確認電視上的書櫃頁開著、配對碼正確');
+      }
+      else msg('連線錯誤：' + e.type);
+    });
+  }
+  $('pdisc').onclick = function () { localStorage.removeItem('m7.paircode'); location.reload(); };
+
+  function renderRemote() {
+    var b = state.book;
+    $('pt').textContent = b ? b.name + '　第 ' + b.page + ' / ' + b.pages + ' 頁（' + b.pct + '%）' : '尚未開書（點下方的書）';
+    $('ps').textContent = b ? b.snippet + '…' : '';
+    $('pbarw').firstChild.style.width = (b ? b.pct : 0) + '%';
+    $('p-mark').classList.toggle('on', !!(b && b.marked));
+    var mk = $('pmarks'); mk.innerHTML = '';
+    if (!b || !b.marks.length) mk.textContent = '（沒有書籤）';
+    if (b) b.marks.forEach(function (m) {
+      var d = document.createElement('div'); d.className = 'item';
+      d.innerHTML = '<span>🔖 第 ' + m.page + ' 頁 <small></small></span>'; d.querySelector('small').textContent = m.text + '…';
+      d.onclick = function () { send({ t: 'goto', page: m.page }); };
+      mk.appendChild(d);
+    });
+    var bk = $('pbooks'); bk.innerHTML = '';
+    if (!state.books.length) bk.textContent = '（書櫃是空的）';
+    state.books.forEach(function (x) {
+      var d = document.createElement('div'); d.className = 'item' + (b && b.id === x.id ? ' cur' : '');
+      d.innerHTML = '<span>📖 <b></b> <small></small></span><button title="刪除">✕</button>';
+      d.querySelector('b').textContent = x.name;
+      d.querySelector('small').textContent = x.pct !== undefined && x.pct !== null ? x.pct + '%' : '';
+      d.querySelector('span').onclick = function () { send({ t: 'open', id: x.id }); ptoast('電視排版中，請稍候…'); };
+      d.querySelector('button').onclick = function () { if (confirm('從電視刪除「' + x.name + '」？閱讀進度也會一起刪除。')) send({ t: 'del', id: x.id }); };
+      bk.appendChild(d);
+    });
+  }
+
+  // ── 翻頁：滑動或點左右兩半 ──
+  var pad = $('pad'), sx = 0, sy = 0, st = 0;
+  function flip(dir) {
+    send({ t: dir > 0 ? 'next' : 'prev' });
+    pad.className = dir > 0 ? 'flash-r' : 'flash-l';
+    setTimeout(function () { pad.className = ''; }, 150);
+  }
+  pad.addEventListener('touchstart', function (e) { var t = e.touches[0]; sx = t.clientX; sy = t.clientY; st = Date.now(); e.preventDefault(); }, { passive: false });
+  pad.addEventListener('touchend', function (e) {
+    var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) flip(dx < 0 ? 1 : -1);          // 往左滑＝下一頁
+    else if (Math.abs(dy) > 60) flip(dy < 0 ? 1 : -1);                                      // 往上滑＝下一頁
+    else { var r = pad.getBoundingClientRect(); flip(t.clientX - r.left > r.width / 2 ? 1 : -1); }
+    e.preventDefault();
+  }, { passive: false });
+  pad.addEventListener('click', function (e) { if (e.detail === 0 || !('ontouchstart' in window)) { var r = pad.getBoundingClientRect(); flip(e.clientX - r.left > r.width / 2 ? 1 : -1); } });
+  $('p-prev').onclick = function () { flip(-1); };
+  $('p-next').onclick = function () { flip(1); };
+  $('p-mark').onclick = function () { send({ t: 'mark' }); };
+  $('p-small').onclick = function () { send({ t: 'font', d: -6 }); };
+  $('p-big').onclick = function () { send({ t: 'font', d: 6 }); };
+  $('p-theme').onclick = function () { send({ t: 'theme' }); };
+  $('p-home').onclick = function () { send({ t: 'home' }); };
+
+  // ── 傳書：讀 txt（自動判斷編碼）→ 轉繁體 → 傳到電視 ──
+  var COMMON = '的一是不了人我在有他这這中大来來上个個们們到说說时時你地出就要也会會可么麼她和那得着著过過子家看天里裡后後去之下自道';
+  function score(s) { var bad = 0, good = 0; s = s.slice(0, 30000); for (var i = 0; i < s.length; i++) { var c = s[i]; if (c === '\uFFFD') bad++; else if (COMMON.indexOf(c) >= 0) good++; } return good - bad * 5; }
+  function decode(buf) {
+    var u8 = new Uint8Array(buf), dec = function (e) { return new TextDecoder(e).decode(buf).replace(/^\uFEFF/, ''); };
+    if (u8[0] === 0xFF && u8[1] === 0xFE) return dec('utf-16le');
+    if (u8[0] === 0xFE && u8[1] === 0xFF) return dec('utf-16be');
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(buf).replace(/^\uFEFF/, ''); } catch (e) {}
+    var g = dec('gb18030'), b = dec('big5'); return score(g) >= score(b) ? g : b;
+  }
+  var S2C = null, PMAX = 1, TMAX = 1;
+  function loadS2T() {
+    if (S2C) return Promise.resolve();
+    return new Promise(function (ok, fail) {
+      var s = document.createElement('script'); s.src = 's2t.js';
+      s.onload = function () {
+        S2C = new Map(); var ct = Array.from(S2T.ct); Array.from(S2T.cs).forEach(function (c, i) { S2C.set(c, ct[i]); });
+        PMAX = Object.keys(S2T.p).reduce(function (m, k) { return Math.max(m, k.length); }, 1);
+        TMAX = Object.keys(S2T.tw).reduce(function (m, k) { return Math.max(m, k.length); }, 1);
+        ok();
+      };
+      s.onerror = fail; document.head.appendChild(s);
+    });
+  }
+  function longest(s, dict, max, fb) {
+    var out = [], i = 0;
+    while (i < s.length) {
+      var hit = false;
+      for (var n = Math.min(max, s.length - i); n > 1; n--) { var k = s.substr(i, n); if (dict[k] !== undefined) { out.push(dict[k]); i += n; hit = true; break; } }
+      if (!hit) { var c = s[i]; out.push(fb ? fb(c) : nn(dict[c], c)); i++; }
+    }
+    return out.join('');
+  }
+  function toTrad(s) { return longest(longest(s, S2T.p, PMAX, function (c) { return nn(S2C.get(c), c); }), S2T.tw, TMAX); }
+  $('pfile').onchange = function (e) {
+    var f = e.target.files[0]; if (!f) return;
+    e.target.value = '';
+    var name = f.name.replace(/\.[^.]+$/, '');
+    ptoast('讀取與轉換中…');
+    var rd = new FileReader();
+    rd.onload = function () {
+      var text = decode(rd.result);
+      loadS2T().then(function () {
+        text = toTrad(text);
+        send({ t: 'book', name: name, text: text, open: true });
+        ptoast('已傳送「' + name + '」（' + Math.round(text.length / 1000) + ' 千字），電視排版中…');
+      }).catch(function () { send({ t: 'book', name: name, text: text, open: true }); ptoast('已傳送（簡轉繁資料載入失敗，未轉換）'); });
+    };
+    rd.readAsArrayBuffer(f);
+  };
+}
+
+// 離線也能打開（需 https）
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
+</script>
+</body>
+</html>
