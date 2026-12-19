@@ -106,7 +106,7 @@ window.onerror = function (msg, src, line) {
 
 <!-- ── 電視：書櫃首頁 ── -->
 <div id="tvhome" class="screen hide">
-  <h1>📚 M7 書櫃</h1>
+  <h1>📚 M7 書櫃 <small class="muted" style="font-size:22px" id="ver"></small></h1>
   <div class="code">手機用 Safari 打開這個網址，輸入配對碼：<b id="tvcode">------</b><br><span class="muted" id="tvurl"></span></div>
   <div id="tvbooks"></div>
 </div>
@@ -154,6 +154,7 @@ var $ = function (id) { return document.getElementById(id); };
 function nn(a, b) { return (a === undefined || a === null) ? b : a; }
 function show(el, on) { (typeof el === 'string' ? $(el) : el).classList.toggle('hide', !on); }
 var PREFIX = 'm7shelf-v1-';
+var VERSION = '12-19e';
 var THEMES = [['#d8c49c', '#2e2114', '書頁黃褐'], ['#3a2c1e', '#e6d2ac', '深咖啡'], ['#1b1b1d', '#ece6d6', '深灰 / 米白'], ['#000000', '#d8d8d8', '純黑 / 淺灰'], ['#0f1a24', '#d7e3ea', '深藍 / 淡藍白'], ['#1d1a14', '#f0c987', '深褐 / 暖黃']];
 var role = localStorage.getItem('m7.role');
 if (location.hash === '#tv') role = 'tv';
@@ -179,7 +180,7 @@ function startTV() {
   var look = JSON.parse(localStorage.getItem('m7.look') || '{"fs":60,"theme":0,"v":2}');
   if (look.v !== 2) { look = { fs: 60, theme: 0, v: 2 }; localStorage.setItem('m7.look', JSON.stringify(look)); }  // 新版預設：字大一點、書頁黃褐底
   show('tvhome', true); show('tvstatus', true);
-  $('tvcode').textContent = code;
+  $('tvcode').textContent = code; $('ver').textContent = '版本 ' + VERSION;
   $('tvurl').textContent = location.href.replace(/#.*$/, '');
 
   // ── IndexedDB：書存在電視瀏覽器裡 ──
@@ -321,6 +322,8 @@ function startTV() {
   // 換配色：只換顏色，不重新排版（瞬間完成）
   function nextTheme() {
     look.theme = (look.theme + 1) % THEMES.length; saveLook(); applyLook();
+    if (book) render();   // 舊瀏覽器不一定會自動重畫，直接重畫目前這一頁（很快，不重新排版）
+    var th = THEMES[look.theme]; $('reader').style.background = th[0];
     toast('配色：' + THEMES[look.theme][2]);
     if (!$('menu').classList.contains('hide')) openMenu();
   }
@@ -342,7 +345,7 @@ function startTV() {
   function openMenu() {
     if (!book) return;
     $('m-mark').textContent = markIndex(cur) >= 0 ? '🔖 移除書籤' : '🔖 加入書籤';
-    $('m-pos').textContent = book.name + '　第 ' + (cur + 1) + ' / ' + pages.length + ' 頁（' + pct() + '%）';
+    $('m-pos').textContent = book.name + '　第 ' + (cur + 1) + ' / ' + pages.length + ' 頁（' + pct() + '%）　版本 ' + VERSION;
     var box = $('m-marks'); box.innerHTML = '';
     var marks = loadState(book.id).marks || [];
     if (!marks.length) box.textContent = '（還沒有書籤）';
